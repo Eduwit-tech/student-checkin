@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อนักเรียนออนไลน์ - เลือกชั้น/ห้องได้</title>
+    <style>
+        :root {
+            --present-color: #2ecc71;
+            --absent-color: #e74c3c;
+            --late-color: #f1c40f;
+            --leave-color: #3498db;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        
+        /* ส่วนเลือกชั้นเรียนและห้อง */
+        .filter-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+            display: flex;
+            gap: 15px;
+        }
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+        .form-select {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            cursor: pointer;
+            background-color: #fff;
+        }
+        .form-select:focus {
+            border-color: #3498db;
+        }
+
+        /* ส่วนสรุปสถิติ */
+        .summary-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .stat-box { font-weight: bold; }
+        .stat-box span { display: block; font-size: 24px; margin-top: 5px; }
+        
+        /* รายการนักเรียน */
+        .student-list { display: flex; flex-direction: column; gap: 12px; }
+        .student-item {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border-left: 8px solid var(--present-color);
+        }
+        .student-info { display: flex; flex-direction: column; }
+        .student-name { font-size: 16px; font-weight: 600; }
+        .student-no { font-size: 13px; color: #7f8c8d; }
+        
+        .status-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            min-width: 80px;
+        }
+        
+        .status-present { border-left-color: var(--present-color); }
+        .status-present .status-btn { background-color: var(--present-color); }
+        .status-absent { border-left-color: var(--absent-color); }
+        .status-absent .status-btn { background-color: var(--absent-color); }
+        .status-late { border-left-color: var(--late-color); }
+        .status-late .status-btn { background-color: var(--late-color); color: #333; }
+        .status-leave { border-left-color: var(--leave-color); }
+        .status-leave .status-btn { background-color: var(--leave-color); }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .submit-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📊 เช็คชื่อนักเรียนออนไลน์</h2>
+    
+    <div class="filter-card">
+        <div class="form-group">
+            <label for="select-class">ระดับชั้น</label>
+            <select id="select-class" class="form-select" onchange="loadStudentData()">
+                <option value="ม.1">มัธยมศึกษาปีที่ 1</option>
+                <option value="ม.2">มัธยมศึกษาปีที่ 2</option>
+                <option value="ม.3">มัธยมศึกษาปีที่ 3</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="select-room">ห้อง</label>
+            <select id="select-room" class="form-select" onchange="loadStudentData()">
+                <option value="ห้อง 1">ห้อง 1</option>
+                <option value="ห้อง 2">ห้อง 2</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="summary-card">
+        <div class="stat-box" style="color: var(--present-color);">มาเรียน<span id="count-present">0</span></div>
+        <div class="stat-box" style="color: var(--absent-color);">ขาด<span id="count-absent">0</span></div>
+        <div class="stat-box" style="color: var(--late-color);">สาย<span id="count-late">0</span></div>
+        <div class="stat-box" style="color: var(--leave-color);">ลา<span id="count-leave">0</span></div>
+    </div>
+
+    <div class="student-list" id="student-container"></div>
+
+    <button class="submit-btn" id="btn-save" onclick="saveData()">💾 บันทึกข้อมูลลง Google Sheets</button>
+</div>
+
+<script>
+    // ⚠️ ใส่ URL ของ Google Apps Script ของคุณตรงนี้ครับ
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxHxY2yR0Y_IBAi2Q8V66kowAdvl7LrC5ZNoJnClUKZythTIbVBjKbXWA8AEEtvJ50ouw/exec";
+
+    // ฐานข้อมูลรายชื่อนักเรียนจำลอง แยกตามชั้นและห้อง (คุณสามารถเพิ่มหรือแก้ไขชื่อตรงนี้ได้เลย)
+    const database = {
+        "ม.1": {
+            "ห้อง 1": [
+                { id: 1, name: "เด็กชายสมชาย สายเสมอ" },
+                { id: 2, name: "เด็กหญิงสมศรี ดีเลิศ" }
+            ],
+            "ห้อง 2": [
+                { id: 1, name: "เด็กชายกิตติศักดิ์ เรียนดี" },
+                { id: 2, name: "เด็กหญิงปิยพร ขยันยิ่ง" }
+            ]
+        },
+        "ม.2": {
+            "ห้อง 1": [
+                { id: 1, name: "เด็กชายธนากร ใจกว้าง" },
+                { id: 2, name: "เด็กหญิงณัฐธิดา รักสงบ" }
+            ],
+            "ห้อง 2": [
+                { id: 1, name: "เด็กชายพีรพงษ์ เก่งกาจ" },
+                { id: 2, name: "เด็กหญิงสิรินทรา อดทน" }
+            ]
+        },
+        "ม.3": {
+            "ห้อง 1": [
+                { id: 1, name: "นายอภิสิทธิ์ มุ่งมั่น" },
+                { id: 2, name: "นางสาวศิริพร เรียนเก่ง" }
+            ],
+            "ห้อง 2": [
+                { id: 1, name: "นายชาตรี สามัคคี" },
+                { id: 2, name: "นางสาวมณีรัตน์ จัดสรร" }
+            ]
+        }
+    };
+
+    let currentStudents = [];
+    let attendance = {};
+    const statusConfig = [
+        { text: "มาเรียน", className: "status-present" },
+        { text: "ขาด", className: "status-absent" },
+        { text: "สาย", className: "status-late" },
+        { text: "ลา", className: "status-leave" }
+    ];
+
+    // ฟังก์ชันโหลดรายชื่อนักเรียนตาม ชั้น และ ห้อง ที่ครูเลือก
+    function loadStudentData() {
+        const selectedClass = document.getElementById('select-class').value;
+        const selectedRoom = document.getElementById('select-room').value;
+        
+        // ดึงรายชื่อจาก database จำลองข้างบน
+        currentStudents = database[selectedClass]?.[selectedRoom] || [];
+        
+        // รีเซ็ตสถานะทุกคนในห้องนั้นให้เป็น "มาเรียน" (0) ไว้ก่อนเป็นหลัก
+        attendance = {};
+        currentStudents.forEach(s => attendance[s.id] = 0);
+        
+        renderStudents();
+    }
+
+    function renderStudents() {
+        const container = document.getElementById('student-container');
+        container.innerHTML = '';
+
+        if (currentStudents.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#7f8c8d;">ไม่พบข้อมูลนักเรียนในห้องนี้</p>';
+            updateSummary();
+            return;
+        }
+
+        currentStudents.forEach(student => {
+            const currentStatusIdx = attendance[student.id];
+            const config = statusConfig[currentStatusIdx];
+
+            const item = document.createElement('div');
+            item.className = `student-item ${config.className}`;
+            item.innerHTML = `
+                <div class="student-info">
+                    <span class="student-name">${student.name}</span>
+                    <span class="student-no">เลขที่ ${student.id}</span>
+                </div>
+                <button class="status-btn" onclick="toggleStatus(${student.id})">
+                    ${config.text}
+                </button>
+            `;
+            container.appendChild(item);
+        });
+        updateSummary();
+    }
+
+    function toggleStatus(studentId) {
+        attendance[studentId] = (attendance[studentId] + 1) % statusConfig.length;
+        renderStudents();
+    }
+
+    function updateSummary() {
+        let counts = [0, 0, 0, 0];
+        Object.values(attendance).forEach(status => counts[status]++);
+        
+        document.getElementById('count-present').innerText = counts[0];
+        document.getElementById('count-absent').innerText = counts[1];
+        document.getElementById('count-late').innerText = counts[2];
+        document.getElementById('count-leave').innerText = counts[3];
+    }
+
+    // ฟังก์ชันรวบรวมข้อมูลทั้งหมด แล้วส่งไปเก็บที่ Google Sheets
+    async function saveData() {
+        if (currentStudents.length === 0) {
+            alert("ไม่มีข้อมูลนักเรียนให้บันทึก");
+            return;
+        }
+
+        const selectedClass = document.getElementById('select-class').value;
+        const selectedRoom = document.getElementById('select-room').value;
+        const btnSave = document.getElementById('btn-save');
+        
+        btnSave.disabled = true;
+        btnSave.innerText = "⏳ กำลังบันทึกข้อมูล...";
+
+        // จัดรูปแบบก้อนข้อมูลเพื่อส่งไปหลังบ้าน
+        const payload = {
+            className: selectedClass,
+            roomName: selectedRoom,
+            attendanceList: currentStudents.map(s => ({
+                id: s.id,
+                name: s.name,
+                status: statusConfig[attendance[s.id]].text
+            }))
+        };
+
+        try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                cache: "no-cache",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            alert(`🎉 บันทึกข้อมูลของ ${selectedClass} ${selectedRoom} ลง Google Sheets สำเร็จแล้ว!`);
+            loadStudentData(); // รีเซ็ตหน้าจอใหม่เตรียมพร้อมสำหรับห้องถัดไป
+
+        } catch (error) {
+            console.error("เกิดข้อผิดพลาด:", error);
+            alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง");
+        } finally {
+            btnSave.disabled = false;
+            btnSave.innerText = "💾 บันทึกข้อมูลลง Google Sheets";
+        }
+    }
+
+    // สั่งให้โหลดข้อมูลครั้งแรกเมื่อเปิดหน้าเว็บ
+    loadStudentData();
+</script>
+</body>
+</html>
